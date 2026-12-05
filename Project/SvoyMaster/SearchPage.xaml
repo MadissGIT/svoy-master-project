@@ -2,7 +2,8 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SvoyMaster.SearchPage" Title="Поиск мастера">
-  <Grid Padding="20" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" ColumnDefinitions="*" RowSpacing="12">
+  <Grid Padding="20" MaximumWidthRequest="{StaticResource PageContentMaxWidth}"
+        RowDefinitions="Auto,Auto,Auto,Auto,Auto,*" ColumnDefinitions="*" RowSpacing="12">
     <Label Grid.Row="0" Grid.Column="0" Text="Екатеринбург · учебный пример" FontSize="14" />
     <Picker x:Name="ServicePicker" Grid.Row="1" Grid.Column="0" Title="Услуга" SelectedIndexChanged="OnSearchChanged">
       <Picker.Items><x:String>Все услуги</x:String><x:String>Сантехника</x:String><x:String>Электрика</x:String><x:String>Уборка</x:String><x:String>Сборка мебели</x:String></Picker.Items>

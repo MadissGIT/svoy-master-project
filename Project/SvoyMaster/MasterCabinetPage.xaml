@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:SvoyMaster"
              x:Class="SvoyMaster.MasterCabinetPage" Title="Кабинет мастера">
-  <Grid Padding="20" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*" ColumnDefinitions="*" RowSpacing="10">
+  <Grid Padding="20" MaximumWidthRequest="{StaticResource PageContentMaxWidth}"
+        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,*" ColumnDefinitions="*" RowSpacing="10">
     <Picker x:Name="MasterPicker" Grid.Row="0" Grid.Column="0" Title="Выберите мастера" ItemDisplayBinding="{Binding Name}" SelectedIndexChanged="OnMasterChanged" />
     <Label x:Name="NameLabel" Grid.Row="1" Grid.Column="0" FontSize="24" FontAttributes="Bold" />
     <Label x:Name="ServiceLabel" Grid.Row="2" Grid.Column="0" />

@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SvoyMaster.RequestPage" Title="Новая заявка">
   <ScrollView>
-    <VerticalStackLayout Padding="20" Spacing="12">
+    <VerticalStackLayout Padding="20" Spacing="12" MaximumWidthRequest="{StaticResource PageContentMaxWidth}">
       <Label x:Name="MasterLabel" FontSize="21" FontAttributes="Bold" />
       <Label x:Name="PriceLabel" />
       <Entry x:Name="NameEntry" Placeholder="Ваше имя" Keyboard="Text" MaxLength="40" />

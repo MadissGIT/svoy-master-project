@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SvoyMaster.OrderPage" Title="Детали заявки">
   <ScrollView>
-    <VerticalStackLayout Padding="20" Spacing="14">
+    <VerticalStackLayout Padding="20" Spacing="14" MaximumWidthRequest="{StaticResource PageContentMaxWidth}">
       <Label x:Name="TitleLabel" FontSize="25" FontAttributes="Bold" />
       <Border Style="{StaticResource OrderStatusBadge}">
         <Label x:Name="StatusLabel" FontSize="16" FontAttributes="Bold" TextColor="#1E40AF" />
