@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using SvoyMaster;
@@ -20,32 +21,47 @@ foreach (int masterId in new[] { 1, 2, 3, 4 })
 foreach (bool autoPay in new[] { false, true })
 {
     var order = new ServiceOrder { MasterId = masterId, Price = 1500, AutoPay = autoPay };
-    if (order.ChangeStatus("Завершена") || !order.ChangeStatus("Принята")
-        || !order.ChangeStatus("Ожидает подтверждения") || !order.ChangeStatus("Завершена")
-        || order.ChangeStatus("Отменена")
+    if (order.ChangeStatus(OrderStatus.Completed) || !order.ChangeStatus(OrderStatus.Accepted)
+        || !order.ChangeStatus(OrderStatus.AwaitingConfirmation) || !order.ChangeStatus(OrderStatus.Completed)
+        || order.ChangeStatus(OrderStatus.Cancelled)
         || order.Payment != (autoPay ? "Демо: оплачено 1500 ₽" : "Оплата при встрече"))
         throw new InvalidOperationException("Completion or payment scenario failed.");
 }
-foreach (string terminal in new[] { "Отменена", "Отклонена" })
+foreach (OrderStatus terminal in new[] { OrderStatus.Cancelled, OrderStatus.Rejected })
 {
     var order = new ServiceOrder { AutoPay = true };
-    if (!order.ChangeStatus(terminal) || order.ChangeStatus("Принята") || order.Payment != "Без списания")
+    if (!order.ChangeStatus(terminal) || order.ChangeStatus(OrderStatus.Accepted) || order.Payment != "Без списания")
         throw new InvalidOperationException("Cancelled/rejected orders must stay unpaid.");
 }
 
 var orderViews = new[]
 {
-    ("Новая", false, "Ждём ответа мастера", "Примите или отклоните заявку"),
-    ("Принята", false, "Ждём, когда мастер отметит работу выполненной", "Отметьте работу выполненной"),
-    ("Ожидает подтверждения", false, "Подтвердите выполнение", "Ждём подтверждения клиента"),
-    ("Завершена", true, "", ""),
-    ("Отменена", true, "", ""),
-    ("Отклонена", true, "", "")
+    (OrderStatus.New, "Новая", false, "Ждём ответа мастера", "Примите или отклоните заявку"),
+    (OrderStatus.Accepted, "Принята", false, "Ждём, когда мастер отметит работу выполненной", "Отметьте работу выполненной"),
+    (OrderStatus.AwaitingConfirmation, "Ожидает подтверждения", false, "Подтвердите выполнение", "Ждём подтверждения клиента"),
+    (OrderStatus.Completed, "Завершена", true, "", ""),
+    (OrderStatus.Cancelled, "Отменена", true, "", ""),
+    (OrderStatus.Rejected, "Отклонена", true, "", "")
 };
-foreach (var (status, history, clientHint, masterHint) in orderViews)
+foreach (var (status, storedValue, history, clientHint, masterHint) in orderViews)
 {
-    var order = new ServiceOrder { Status = status };
+    string legacyJson = JsonSerializer.Serialize(new { Id = 42, MasterId = 2, Status = storedValue, Payment = "Без списания" });
+    var order = JsonSerializer.Deserialize<ServiceOrder>(legacyJson)!;
+    if (order.Status != status || order.Id != 42 || order.MasterId != 2 || order.Payment != "Без списания")
+        throw new InvalidOperationException("Failed to read a legacy order with status: " + storedValue);
+
     if (order.IsInHistory() != history || order.GetNextStep(false) != clientHint || order.GetNextStep(true) != masterHint)
         throw new InvalidOperationException("Incorrect order grouping or next step for status: " + status);
+
+    using var saved = JsonDocument.Parse(JsonSerializer.Serialize(order));
+    if (saved.RootElement.GetProperty("Status").GetString() != storedValue)
+        throw new InvalidOperationException("The saved status must remain readable by older versions: " + status);
 }
-Console.WriteLine($"PASS: {names.Count} named UI elements, valid references, order/payment scenarios, history grouping and role hints.");
+
+var unknown = JsonSerializer.Deserialize<ServiceOrder>("""{"Id":43,"Status":"Unexpected"}""")!;
+var nullStatus = JsonSerializer.Deserialize<ServiceOrder>("""{"Status":null}""")!;
+if (unknown.Status != OrderStatus.Unknown || unknown.Id != 43 || unknown.ChangeStatus(OrderStatus.Accepted)
+    || nullStatus.Status != OrderStatus.Unknown)
+    throw new InvalidOperationException("An unrecognised saved status must keep the order readable without allowing transitions.");
+
+Console.WriteLine($"PASS: {names.Count} named UI elements, valid references, order/payment scenarios, history grouping, role hints and legacy JSON compatibility.");

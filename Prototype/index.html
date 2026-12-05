@@ -12,6 +12,22 @@
 <script>
 'use strict';
 const key='svoymaster-prototype-v1';
+const OrderStatus=Object.freeze({
+ New:'new',Accepted:'accepted',AwaitingConfirmation:'awaitingConfirmation',
+ Completed:'completed',Cancelled:'cancelled',Rejected:'rejected',Unknown:'unknown'
+});
+const orderStatusLabels={
+ [OrderStatus.New]:'Новая',[OrderStatus.Accepted]:'Принята',[OrderStatus.AwaitingConfirmation]:'Ожидает подтверждения',
+ [OrderStatus.Completed]:'Завершена',[OrderStatus.Cancelled]:'Отменена',[OrderStatus.Rejected]:'Отклонена',
+ [OrderStatus.Unknown]:'Неизвестный статус'
+};
+// Keep the existing localStorage values independent of the visible labels.
+const storedOrderStatuses={
+ [OrderStatus.New]:'Новая',[OrderStatus.Accepted]:'Принята',[OrderStatus.AwaitingConfirmation]:'Ожидает подтверждения',
+ [OrderStatus.Completed]:'Завершена',[OrderStatus.Cancelled]:'Отменена',[OrderStatus.Rejected]:'Отклонена',
+ [OrderStatus.Unknown]:'Unknown'
+};
+const orderStatusByStoredValue=new Map(Object.entries(storedOrderStatuses).map(([status,value])=>[value,status]));
 const seed=()=>({nextId:1,orders:[],masters:[
  {id:1,name:'Алексей',service:'Сантехника',price:1500,about:'Замена смесителя и мелкий ремонт сантехники.',available:true,verified:false},
  {id:2,name:'Ирина',service:'Уборка',price:2000,about:'Уборка квартиры до 40 м².',available:true,verified:false},
@@ -19,25 +35,36 @@ const seed=()=>({nextId:1,orders:[],masters:[
  {id:4,name:'Сергей',service:'Сборка мебели',price:2500,about:'Сборка небольшого стола или комода.',available:true,verified:false}]});
 let data=seed(),storageWarning='',flash='';
 function ask(message){const d=document.querySelector('#confirmation');document.querySelector('#confirmationText').textContent=message;d.returnValue='no';return new Promise(resolve=>{d.onclose=()=>resolve(d.returnValue==='yes');d.showModal()})}
-try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&saved.masters?.length&&Array.isArray(saved.orders))data=saved}catch{storageWarning='Данные не прочитаны. Открыт новый демопример.'}
+try{
+ const saved=JSON.parse(localStorage.getItem(key)||'null');
+ if(saved&&saved.masters?.length&&Array.isArray(saved.orders)){
+  for(const order of saved.orders)order.status=orderStatusByStoredValue.get(order.status)??OrderStatus.Unknown;
+  data=saved;
+ }
+}catch{storageWarning='Данные не прочитаны. Открыт новый демопример.'}
 const view=document.querySelector('#view');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{storageWarning='Браузер не сохраняет данные. Они доступны до закрытия страницы.'}}
+function save(){
+ try{
+  const orders=data.orders.map(order=>({...order,status:storedOrderStatuses[order.status]}));
+  localStorage.setItem(key,JSON.stringify({...data,orders}));
+ }catch{storageWarning='Браузер не сохраняет данные. Они доступны до закрытия страницы.'}
+}
 function go(route){location.hash='/'+route}
 function when(o){return new Date(o.visit).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 function heading(text,root=false){document.querySelector('#title').textContent=text;document.querySelector('#back').hidden=root}
 function orderHint(status,master){
- if(status==='Новая')return master?'Примите или отклоните заявку':'Ждём ответа мастера';
- if(status==='Принята')return master?'Отметьте работу выполненной':'Ждём, когда мастер отметит работу выполненной';
- if(status==='Ожидает подтверждения')return master?'Ждём подтверждения клиента':'Подтвердите выполнение';
+ if(status===OrderStatus.New)return master?'Примите или отклоните заявку':'Ждём ответа мастера';
+ if(status===OrderStatus.Accepted)return master?'Отметьте работу выполненной':'Ждём, когда мастер отметит работу выполненной';
+ if(status===OrderStatus.AwaitingConfirmation)return master?'Ждём подтверждения клиента':'Подтвердите выполнение';
  return '';
 }
 function orderList(orders,master,showHistory){
  const filters=`<div class="order-filters" role="group" aria-label="Показать заявки"><button id="activeOrders" class="${showHistory?'secondary':''}" aria-pressed="${!showHistory}">Активные</button><button id="orderHistory" class="${showHistory?'':'secondary'}" aria-pressed="${showHistory}">История</button></div>`;
- const visible=orders.filter(o=>['Завершена','Отменена','Отклонена'].includes(o.status)===showHistory).reverse();
+ const visible=orders.filter(o=>[OrderStatus.Completed,OrderStatus.Cancelled,OrderStatus.Rejected].includes(o.status)===showHistory).reverse();
  const items=visible.map(o=>{
   const hint=orderHint(o.status,master);
-  return `<a class="item" href="#/order/${o.id}/${master?'master':'client'}"><strong>№${o.id}: ${esc(o.service)}</strong><br><span class="order-status">${esc(o.status)}</span>${hint?`<small class="order-hint">${esc(hint)}</small>`:'<br>'}<small>${master?'Клиент: '+esc(o.customer):'Мастер: '+esc(o.masterName)}</small><br><small>${when(o)}, ${o.price} ₽</small></a>`;
+  return `<a class="item" href="#/order/${o.id}/${master?'master':'client'}"><strong>№${o.id}: ${esc(o.service)}</strong><br><span class="order-status">${esc(orderStatusLabels[o.status])}</span>${hint?`<small class="order-hint">${esc(hint)}</small>`:'<br>'}<small>${master?'Клиент: '+esc(o.customer):'Мастер: '+esc(o.masterName)}</small><br><small>${when(o)}, ${o.price} ₽</small></a>`;
  });
  return filters+(items.join('')||`<p class="empty">${showHistory?'История заявок пока пуста.':'Активных заявок пока нет.'}</p>`);
 }
@@ -65,7 +92,7 @@ function render(){
   const m=data.masters.find(m=>m.id===Number(id));if(!m){go('search');return}heading('Новая заявка');
   const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);const localDate=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;const max=new Date();max.setMonth(max.getMonth()+3);
   view.innerHTML=`<h3>${esc(m.name)} — ${esc(m.service)}</h3><p>Итого за услугу: ${m.price} ₽</p><form id="form" novalidate><label class="field" for="name">Ваше имя</label><input id="name" maxlength="40" autocomplete="off"><label class="field" for="phone">Телефон, 11 цифр</label><input id="phone" type="tel" maxlength="20" autocomplete="off"><label class="field" for="address">Адрес в Екатеринбурге</label><input id="address" maxlength="120" autocomplete="off"><label class="field" for="date">Дата визита</label><input id="date" type="date" min="${localDate(new Date())}" max="${localDate(max)}" value="${localDate(tomorrow)}"><label class="field" for="time">Время</label><input id="time" type="time" value="12:00"><label class="field" for="comment">Что нужно сделать?</label><textarea id="comment" maxlength="300"></textarea><div class="row"><input type="checkbox" id="autopay"><label for="autopay">Автоплатёж (демо)</label></div><p class="muted">Демооплата сработает после того, как вы подтвердите выполненную работу. Настоящие деньги не списываются.</p><p id="error" class="error" role="alert"></p><button type="submit">Отправить заявку</button></form>`;
-  document.querySelector('#form').onsubmit=e=>{e.preventDefault();const val=s=>document.querySelector('#'+s).value.trim(),phone=val('phone').replace(/\D/g,''),visit=new Date(val('date')+'T'+val('time'));let errors=[];if(!val('name'))errors.push('Введите имя.');if(phone.length!==11)errors.push('Телефон должен содержать 11 цифр.');if(!val('address'))errors.push('Введите адрес.');if(!Number.isFinite(visit.getTime())||visit<=new Date()||val('date')<localDate(new Date())||val('date')>localDate(max))errors.push('Выберите будущее время в пределах трёх месяцев.');if(!m.available)errors.push('Мастер сейчас не принимает заявки.');document.querySelector('#error').textContent=errors.join('\n');if(errors.length)return;data.orders.push({id:data.nextId++,masterId:m.id,masterName:m.name,service:m.service,price:m.price,customer:val('name'),phone,address:val('address'),comment:val('comment'),visit:visit.toISOString(),autoPay:document.querySelector('#autopay').checked,status:'Новая',payment:'Без списания'});save();flash='Заявка отправлена. Ответ мастера пока не получен.';location.replace('#/orders')};
+  document.querySelector('#form').onsubmit=e=>{e.preventDefault();const val=s=>document.querySelector('#'+s).value.trim(),phone=val('phone').replace(/\D/g,''),visit=new Date(val('date')+'T'+val('time'));let errors=[];if(!val('name'))errors.push('Введите имя.');if(phone.length!==11)errors.push('Телефон должен содержать 11 цифр.');if(!val('address'))errors.push('Введите адрес.');if(!Number.isFinite(visit.getTime())||visit<=new Date()||val('date')<localDate(new Date())||val('date')>localDate(max))errors.push('Выберите будущее время в пределах трёх месяцев.');if(!m.available)errors.push('Мастер сейчас не принимает заявки.');document.querySelector('#error').textContent=errors.join('\n');if(errors.length)return;data.orders.push({id:data.nextId++,masterId:m.id,masterName:m.name,service:m.service,price:m.price,customer:val('name'),phone,address:val('address'),comment:val('comment'),visit:visit.toISOString(),autoPay:document.querySelector('#autopay').checked,status:OrderStatus.New,payment:'Без списания'});save();flash='Заявка отправлена. Ответ мастера пока не получен.';location.replace('#/orders')};
  }else if(route==='orders'){
   const showHistory=id==='history';
   heading('Мои заявки');view.innerHTML=(flash?`<p class="success" role="status">${esc(flash)}</p>`:'')+orderList(data.orders,false,showHistory);
@@ -80,12 +107,12 @@ function render(){
  }else if(route==='order'){
   const o=data.orders.find(o=>o.id===Number(id));if(!o){go('orders');return}const master=mode==='master';heading('Детали заявки');
   const hint=orderHint(o.status,master);
-  view.innerHTML=`<h2>Заявка №${o.id}</h2><div class="order-status" role="status">${esc(o.status)}</div>${hint?`<p class="order-hint">${esc(hint)}</p>`:''}<p class="details">${esc(o.service)}\nМастер: ${esc(o.masterName)}\nКлиент: ${esc(o.customer)}\nТелефон: ${esc(o.phone)}\nАдрес: ${esc(o.address)}\nВизит: ${when(o)}\nСтоимость: ${o.price} ₽\nКомментарий: ${esc(o.comment||'Нет')}</p><p>${esc(o.payment)}<br>Автоплатёж (демо): ${o.autoPay?'Включён':'Выключен'}</p><div id="actions"></div><a class="button secondary" href="#/start">К выбору роли</a>`;
-  const actions=document.querySelector('#actions');function action(text,next,confirmation){const b=document.createElement('button');b.textContent=text;b.onclick=async()=>{if(confirmation&&!await ask(confirmation))return;o.status=next;if(next==='Завершена')o.payment=o.autoPay?`Демо: оплачено ${o.price} ₽`:'Оплата при встрече';save();render()};actions.append(b)}
-  if(master&&o.status==='Новая'){action('Принять заявку','Принята');action('Отклонить заявку','Отклонена')}
-  if(master&&o.status==='Принята')action('Работа выполнена','Ожидает подтверждения');
-  if(!master&&o.status==='Ожидает подтверждения')action('Подтвердить выполнение','Завершена','Работа выполнена? При включённом автоплатеже появится учебная отметка об оплате.');
-  if(!master&&['Новая','Принята'].includes(o.status))action('Отменить заявку','Отменена','Отменить эту заявку?');
+  view.innerHTML=`<h2>Заявка №${o.id}</h2><div class="order-status" role="status">${esc(orderStatusLabels[o.status])}</div>${hint?`<p class="order-hint">${esc(hint)}</p>`:''}<p class="details">${esc(o.service)}\nМастер: ${esc(o.masterName)}\nКлиент: ${esc(o.customer)}\nТелефон: ${esc(o.phone)}\nАдрес: ${esc(o.address)}\nВизит: ${when(o)}\nСтоимость: ${o.price} ₽\nКомментарий: ${esc(o.comment||'Нет')}</p><p>${esc(o.payment)}<br>Автоплатёж (демо): ${o.autoPay?'Включён':'Выключен'}</p><div id="actions"></div><a class="button secondary" href="#/start">К выбору роли</a>`;
+  const actions=document.querySelector('#actions');function action(text,next,confirmation){const b=document.createElement('button');b.textContent=text;b.onclick=async()=>{if(confirmation&&!await ask(confirmation))return;o.status=next;if(next===OrderStatus.Completed)o.payment=o.autoPay?`Демо: оплачено ${o.price} ₽`:'Оплата при встрече';save();render()};actions.append(b)}
+  if(master&&o.status===OrderStatus.New){action('Принять заявку',OrderStatus.Accepted);action('Отклонить заявку',OrderStatus.Rejected)}
+  if(master&&o.status===OrderStatus.Accepted)action('Работа выполнена',OrderStatus.AwaitingConfirmation);
+  if(!master&&o.status===OrderStatus.AwaitingConfirmation)action('Подтвердить выполнение',OrderStatus.Completed,'Работа выполнена? При включённом автоплатеже появится учебная отметка об оплате.');
+  if(!master&&[OrderStatus.New,OrderStatus.Accepted].includes(o.status))action('Отменить заявку',OrderStatus.Cancelled,'Отменить эту заявку?');
  }else{go('start')}
  window.scrollTo(0,0);
 }

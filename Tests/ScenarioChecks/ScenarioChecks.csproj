@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Project/SvoyMaster/Models/OrderStatus.cs" Link="OrderStatus.cs" />
     <Compile Include="../../Project/SvoyMaster/Models/ServiceOrder.cs" Link="ServiceOrder.cs" />
   </ItemGroup>
 </Project>

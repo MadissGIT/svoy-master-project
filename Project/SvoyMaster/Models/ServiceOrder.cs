@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SvoyMaster;
 
 public class ServiceOrder
@@ -13,31 +15,44 @@ public class ServiceOrder
     public DateTime VisitDate { get; set; }
     public int Price { get; set; }
     public bool AutoPay { get; set; }
-    public string Status { get; set; } = "Новая";
+    public OrderStatus Status { get; set; } = OrderStatus.New;
     public string Payment { get; set; } = "Без списания";
-    public string Summary => $"№{Id}: {Service} — {Status}\n{VisitDate:dd.MM.yyyy HH:mm}, {Price} ₽";
+    public string Summary => $"№{Id}: {Service} — {StatusText}\n{VisitDate:dd.MM.yyyy HH:mm}, {Price} ₽";
 
-    public bool IsInHistory() => Status is "Завершена" or "Отменена" or "Отклонена";
+    [JsonIgnore]
+    public string StatusText => Status switch
+    {
+        OrderStatus.New => "Новая",
+        OrderStatus.Accepted => "Принята",
+        OrderStatus.AwaitingConfirmation => "Ожидает подтверждения",
+        OrderStatus.Completed => "Завершена",
+        OrderStatus.Cancelled => "Отменена",
+        OrderStatus.Rejected => "Отклонена",
+        _ => "Неизвестный статус"
+    };
+
+    public bool IsInHistory() => Status is OrderStatus.Completed or OrderStatus.Cancelled or OrderStatus.Rejected;
 
     public string GetNextStep(bool isMaster) => (Status, isMaster) switch
     {
-        ("Новая", false) => "Ждём ответа мастера",
-        ("Новая", true) => "Примите или отклоните заявку",
-        ("Принята", false) => "Ждём, когда мастер отметит работу выполненной",
-        ("Принята", true) => "Отметьте работу выполненной",
-        ("Ожидает подтверждения", false) => "Подтвердите выполнение",
-        ("Ожидает подтверждения", true) => "Ждём подтверждения клиента",
+        (OrderStatus.New, false) => "Ждём ответа мастера",
+        (OrderStatus.New, true) => "Примите или отклоните заявку",
+        (OrderStatus.Accepted, false) => "Ждём, когда мастер отметит работу выполненной",
+        (OrderStatus.Accepted, true) => "Отметьте работу выполненной",
+        (OrderStatus.AwaitingConfirmation, false) => "Подтвердите выполнение",
+        (OrderStatus.AwaitingConfirmation, true) => "Ждём подтверждения клиента",
         _ => ""
     };
 
-    public bool ChangeStatus(string next)
+    public bool ChangeStatus(OrderStatus next)
     {
-        bool allowed = (Status == "Новая" && (next == "Принята" || next == "Отклонена" || next == "Отменена"))
-            || (Status == "Принята" && (next == "Ожидает подтверждения" || next == "Отменена"))
-            || (Status == "Ожидает подтверждения" && next == "Завершена");
+        bool allowed = (Status, next) is
+            (OrderStatus.New, OrderStatus.Accepted or OrderStatus.Rejected or OrderStatus.Cancelled)
+            or (OrderStatus.Accepted, OrderStatus.AwaitingConfirmation or OrderStatus.Cancelled)
+            or (OrderStatus.AwaitingConfirmation, OrderStatus.Completed);
         if (!allowed) return false;
         Status = next;
-        if (next == "Завершена")
+        if (next == OrderStatus.Completed)
             Payment = AutoPay ? $"Демо: оплачено {Price} ₽" : "Оплата при встрече";
         return true;
     }
