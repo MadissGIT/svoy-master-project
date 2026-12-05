@@ -17,7 +17,7 @@
           <VerticalStackLayout Padding="8,12" Spacing="5">
             <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold" />
             <Border Style="{StaticResource OrderStatusBadge}">
-              <Label Text="{Binding Order.Status}" TextColor="#1E40AF" FontSize="14" FontAttributes="Bold" />
+              <Label Text="{Binding Order.StatusText}" TextColor="#1E40AF" FontSize="14" FontAttributes="Bold" />
             </Border>
             <Label Text="{Binding Hint}" IsVisible="{Binding HasHint}" TextColor="#475569" FontSize="14" />
             <Label Text="{Binding Participant}" />

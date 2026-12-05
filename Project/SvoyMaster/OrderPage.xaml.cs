@@ -18,38 +18,38 @@ public partial class OrderPage : ContentPage
         DetailsLabel.Text = $"{order.Service}\nМастер: {order.MasterName}\nКлиент: {order.Customer}\n"
             + $"Телефон: {order.Phone}\nАдрес: {order.Address}\nВизит: {order.VisitDate:dd.MM.yyyy HH:mm}\n"
             + $"Стоимость: {order.Price} ₽\nКомментарий: {(order.Comment.Length == 0 ? "Нет" : order.Comment)}";
-        StatusLabel.Text = order.Status;
+        StatusLabel.Text = order.StatusText;
         PaymentLabel.Text = $"{order.Payment}\nАвтоплатёж (демо): {(order.AutoPay ? "Включён" : "Выключен")}";
-        AcceptButton.IsVisible = isMaster && order.Status == "Новая";
+        AcceptButton.IsVisible = isMaster && order.Status == OrderStatus.New;
         RejectButton.IsVisible = AcceptButton.IsVisible;
-        FinishButton.IsVisible = isMaster && order.Status == "Принята";
-        ConfirmButton.IsVisible = !isMaster && order.Status == "Ожидает подтверждения";
-        CancelButton.IsVisible = !isMaster && (order.Status == "Новая" || order.Status == "Принята");
+        FinishButton.IsVisible = isMaster && order.Status == OrderStatus.Accepted;
+        ConfirmButton.IsVisible = !isMaster && order.Status == OrderStatus.AwaitingConfirmation;
+        CancelButton.IsVisible = !isMaster && order.Status is OrderStatus.New or OrderStatus.Accepted;
         HintLabel.Text = order.GetNextStep(isMaster);
         HintLabel.IsVisible = HintLabel.Text.Length > 0;
     }
 
-    void UpdateStatus(string status)
+    void UpdateStatus(OrderStatus status)
     {
         if (!order.ChangeStatus(status)) return;
         AppData.Save();
         Refresh();
     }
 
-    void OnAcceptClicked(object sender, EventArgs e) => UpdateStatus("Принята");
-    void OnRejectClicked(object sender, EventArgs e) => UpdateStatus("Отклонена");
-    void OnFinishClicked(object sender, EventArgs e) => UpdateStatus("Ожидает подтверждения");
+    void OnAcceptClicked(object sender, EventArgs e) => UpdateStatus(OrderStatus.Accepted);
+    void OnRejectClicked(object sender, EventArgs e) => UpdateStatus(OrderStatus.Rejected);
+    void OnFinishClicked(object sender, EventArgs e) => UpdateStatus(OrderStatus.AwaitingConfirmation);
 
     async void OnConfirmClicked(object sender, EventArgs e)
     {
         bool yes = await DisplayAlertAsync("Подтверждение", "Работа выполнена? При включённом автоплатеже появится учебная отметка об оплате.", "Подтвердить", "Назад");
-        if (yes) UpdateStatus("Завершена");
+        if (yes) UpdateStatus(OrderStatus.Completed);
     }
 
     async void OnCancelClicked(object sender, EventArgs e)
     {
         bool yes = await DisplayAlertAsync("Отмена", "Отменить эту заявку?", "Отменить заявку", "Назад");
-        if (yes) UpdateStatus("Отменена");
+        if (yes) UpdateStatus(OrderStatus.Cancelled);
     }
 
     async void OnStartClicked(object sender, EventArgs e) => await Navigation.PopToRootAsync();
