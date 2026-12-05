@@ -7,13 +7,9 @@ public partial class OrdersPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        OrdersList.ItemsSource = AppData.Data.Orders.OrderByDescending(o => o.Id).ToList();
+        Orders.UpdateOrders(AppData.Data.Orders, masterMode: false);
     }
 
-    async void OnOrderSelected(object sender, SelectionChangedEventArgs e)
-    {
-        if (e.CurrentSelection.FirstOrDefault() is not ServiceOrder order) return;
-        OrdersList.SelectedItem = null;
-        await Navigation.PushAsync(new OrderPage(order, false));
-    }
+    async void OnOrderSelected(object? sender, ServiceOrder order)
+        => await Navigation.PushAsync(new OrderPage(order, false));
 }
