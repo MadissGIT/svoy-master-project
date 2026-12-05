@@ -5,10 +5,12 @@
   <ScrollView>
     <VerticalStackLayout Padding="20" Spacing="14">
       <Label x:Name="TitleLabel" FontSize="25" FontAttributes="Bold" />
+      <Border Style="{StaticResource OrderStatusBadge}">
+        <Label x:Name="StatusLabel" FontSize="16" FontAttributes="Bold" TextColor="#1E40AF" />
+      </Border>
+      <Label x:Name="HintLabel" FontSize="16" TextColor="#475569" />
       <Label x:Name="DetailsLabel" />
-      <Label x:Name="StatusLabel" FontSize="20" FontAttributes="Bold" />
       <Label x:Name="PaymentLabel" />
-      <Label x:Name="HintLabel" FontSize="14" />
       <Button x:Name="AcceptButton" Text="Принять заявку" Clicked="OnAcceptClicked" />
       <Button x:Name="RejectButton" Text="Отклонить заявку" Clicked="OnRejectClicked" BackgroundColor="#64748B" />
       <Button x:Name="FinishButton" Text="Работа выполнена" Clicked="OnFinishClicked" />

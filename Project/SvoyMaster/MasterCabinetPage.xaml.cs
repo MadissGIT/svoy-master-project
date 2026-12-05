@@ -32,8 +32,7 @@ public partial class MasterCabinetPage : ContentPage
         AvailableSwitch.IsToggled = master.IsAvailable;
         VerifyLabel.Text = master.IsVerified ? "Демо: проверка пройдена" : "Демопроверка не пройдена";
         VerifyButton.IsEnabled = !master.IsVerified;
-        OrdersList.ItemsSource = AppData.Data.Orders.Where(o => o.MasterId == master.Id)
-            .OrderByDescending(o => o.Id).ToList();
+        Orders.UpdateOrders(AppData.Data.Orders.Where(order => order.MasterId == master.Id), masterMode: true);
         loading = false;
     }
 
@@ -54,10 +53,6 @@ public partial class MasterCabinetPage : ContentPage
         VerifyButton.IsEnabled = false;
     }
 
-    async void OnOrderSelected(object sender, SelectionChangedEventArgs e)
-    {
-        if (e.CurrentSelection.FirstOrDefault() is not ServiceOrder order) return;
-        OrdersList.SelectedItem = null;
-        await Navigation.PushAsync(new OrderPage(order, true));
-    }
+    async void OnOrderSelected(object? sender, ServiceOrder order)
+        => await Navigation.PushAsync(new OrderPage(order, true));
 }

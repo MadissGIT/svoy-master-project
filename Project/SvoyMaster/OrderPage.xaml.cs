@@ -25,9 +25,8 @@ public partial class OrderPage : ContentPage
         FinishButton.IsVisible = isMaster && order.Status == "Принята";
         ConfirmButton.IsVisible = !isMaster && order.Status == "Ожидает подтверждения";
         CancelButton.IsVisible = !isMaster && (order.Status == "Новая" || order.Status == "Принята");
-        HintLabel.Text = order.Status == "Ожидает подтверждения"
-            ? "Мастер отметил работу выполненной. Клиент должен подтвердить результат."
-            : order.Status == "Новая" ? "Заявка ожидает ответа мастера." : "";
+        HintLabel.Text = order.GetNextStep(isMaster);
+        HintLabel.IsVisible = HintLabel.Text.Length > 0;
     }
 
     void UpdateStatus(string status)

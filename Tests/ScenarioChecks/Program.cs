@@ -32,4 +32,20 @@ foreach (string terminal in new[] { "Отменена", "Отклонена" })
     if (!order.ChangeStatus(terminal) || order.ChangeStatus("Принята") || order.Payment != "Без списания")
         throw new InvalidOperationException("Cancelled/rejected orders must stay unpaid.");
 }
-Console.WriteLine($"PASS: {names.Count} named UI elements, valid references and order/payment scenarios.");
+
+var orderViews = new[]
+{
+    ("Новая", false, "Ждём ответа мастера", "Примите или отклоните заявку"),
+    ("Принята", false, "Ждём, когда мастер отметит работу выполненной", "Отметьте работу выполненной"),
+    ("Ожидает подтверждения", false, "Подтвердите выполнение", "Ждём подтверждения клиента"),
+    ("Завершена", true, "", ""),
+    ("Отменена", true, "", ""),
+    ("Отклонена", true, "", "")
+};
+foreach (var (status, history, clientHint, masterHint) in orderViews)
+{
+    var order = new ServiceOrder { Status = status };
+    if (order.IsInHistory() != history || order.GetNextStep(false) != clientHint || order.GetNextStep(true) != masterHint)
+        throw new InvalidOperationException("Incorrect order grouping or next step for status: " + status);
+}
+Console.WriteLine($"PASS: {names.Count} named UI elements, valid references, order/payment scenarios, history grouping and role hints.");

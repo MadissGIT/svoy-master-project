@@ -17,6 +17,19 @@ public class ServiceOrder
     public string Payment { get; set; } = "Без списания";
     public string Summary => $"№{Id}: {Service} — {Status}\n{VisitDate:dd.MM.yyyy HH:mm}, {Price} ₽";
 
+    public bool IsInHistory() => Status is "Завершена" or "Отменена" or "Отклонена";
+
+    public string GetNextStep(bool isMaster) => (Status, isMaster) switch
+    {
+        ("Новая", false) => "Ждём ответа мастера",
+        ("Новая", true) => "Примите или отклоните заявку",
+        ("Принята", false) => "Ждём, когда мастер отметит работу выполненной",
+        ("Принята", true) => "Отметьте работу выполненной",
+        ("Ожидает подтверждения", false) => "Подтвердите выполнение",
+        ("Ожидает подтверждения", true) => "Ждём подтверждения клиента",
+        _ => ""
+    };
+
     public bool ChangeStatus(string next)
     {
         bool allowed = (Status == "Новая" && (next == "Принята" || next == "Отклонена" || next == "Отменена"))
