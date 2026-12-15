@@ -17,10 +17,13 @@ public class ServiceOrder
     public bool AutoPay { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.New;
     public string Payment { get; set; } = "Без списания";
+    public List<OrderActivity> Activity { get; set; } = [];
     public string Summary => $"№{Id}: {Service} — {StatusText}\n{VisitDate:dd.MM.yyyy HH:mm}, {Price} ₽";
 
     [JsonIgnore]
-    public string StatusText => Status switch
+    public string StatusText => GetStatusText(Status);
+
+    internal static string GetStatusText(OrderStatus status) => status switch
     {
         OrderStatus.New => "Новая",
         OrderStatus.Accepted => "Принята",
@@ -32,6 +35,10 @@ public class ServiceOrder
     };
 
     public bool IsInHistory() => Status is OrderStatus.Completed or OrderStatus.Cancelled or OrderStatus.Rejected;
+
+    public IReadOnlyList<OrderActivity> GetActivity() => Activity.Count == 0
+        ? [new OrderActivity(Status, null)]
+        : Activity;
 
     public string GetNextStep(bool isMaster) => (Status, isMaster) switch
     {
@@ -51,9 +58,32 @@ public class ServiceOrder
             or (OrderStatus.Accepted, OrderStatus.AwaitingConfirmation or OrderStatus.Cancelled)
             or (OrderStatus.AwaitingConfirmation, OrderStatus.Completed);
         if (!allowed) return false;
+        if (Activity.Count == 0)
+            Activity.Add(new OrderActivity(Status, null));
+        Activity.Add(new OrderActivity(next, DateTimeOffset.UtcNow));
         Status = next;
         if (next == OrderStatus.Completed)
             Payment = AutoPay ? $"Демо: оплачено {Price} ₽" : "Оплата при встрече";
         return true;
     }
+}
+
+public sealed record OrderActivity(OrderStatus Status, DateTimeOffset? OccurredAt)
+{
+    [JsonIgnore]
+    public string Title => OccurredAt is null ? "Ранее сохранённый статус" : Status switch
+    {
+        OrderStatus.New => "Клиент создал заявку",
+        OrderStatus.Accepted => "Мастер принял заявку",
+        OrderStatus.AwaitingConfirmation => "Мастер отметил работу выполненной",
+        OrderStatus.Completed => "Клиент подтвердил выполнение",
+        OrderStatus.Cancelled => "Клиент отменил заявку",
+        OrderStatus.Rejected => "Мастер отклонил заявку",
+        _ => "Статус изменился"
+    };
+
+    [JsonIgnore]
+    public string Detail => OccurredAt is { } time
+        ? $"{time.ToLocalTime():dd.MM.yyyy HH:mm}"
+        : $"{ServiceOrder.GetStatusText(Status)} · время неизвестно";
 }

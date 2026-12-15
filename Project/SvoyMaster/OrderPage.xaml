@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:SvoyMaster"
              x:Class="SvoyMaster.OrderPage" Title="Детали заявки">
   <ScrollView>
     <VerticalStackLayout Padding="20" Spacing="14" MaximumWidthRequest="{StaticResource PageContentMaxWidth}">
@@ -16,6 +17,19 @@
       <Button x:Name="FinishButton" Text="Работа выполнена" Clicked="OnFinishClicked" />
       <Button x:Name="ConfirmButton" Text="Подтвердить выполнение" Clicked="OnConfirmClicked" />
       <Button x:Name="CancelButton" Text="Отменить заявку" Clicked="OnCancelClicked" BackgroundColor="#64748B" />
+      <VerticalStackLayout Spacing="8">
+        <Label Text="История действий" FontSize="20" FontAttributes="Bold" SemanticProperties.HeadingLevel="Level2" />
+        <VerticalStackLayout x:Name="ActivityList" Spacing="10">
+          <BindableLayout.ItemTemplate>
+            <DataTemplate x:DataType="local:OrderActivity">
+              <VerticalStackLayout Spacing="2">
+                <Label Text="{Binding Title}" />
+                <Label Text="{Binding Detail}" FontSize="14" TextColor="#475569" />
+              </VerticalStackLayout>
+            </DataTemplate>
+          </BindableLayout.ItemTemplate>
+        </VerticalStackLayout>
+      </VerticalStackLayout>
       <Button Text="К выбору роли" Clicked="OnStartClicked" BackgroundColor="#E2E8F0" TextColor="#1E293B" />
     </VerticalStackLayout>
   </ScrollView>

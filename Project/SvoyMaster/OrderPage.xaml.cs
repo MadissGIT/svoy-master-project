@@ -27,6 +27,7 @@ public partial class OrderPage : ContentPage
         CancelButton.IsVisible = !isMaster && order.Status is OrderStatus.New or OrderStatus.Accepted;
         HintLabel.Text = order.GetNextStep(isMaster);
         HintLabel.IsVisible = HintLabel.Text.Length > 0;
+        BindableLayout.SetItemsSource(ActivityList, order.GetActivity().ToArray());
     }
 
     void UpdateStatus(OrderStatus status)

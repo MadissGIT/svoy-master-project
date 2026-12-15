@@ -34,7 +34,8 @@ public partial class RequestPage : ContentPage
             Id = AppData.Data.NextId++, MasterId = master.Id, MasterName = master.Name,
             Service = master.Service, Price = master.Price, Customer = NameEntry.Text.Trim(),
             Phone = phone, Address = AddressEntry.Text.Trim(), Comment = CommentEditor.Text?.Trim() ?? "",
-            VisitDate = visit, AutoPay = AutoPaySwitch.IsToggled
+            VisitDate = visit, AutoPay = AutoPaySwitch.IsToggled,
+            Activity = [new OrderActivity(OrderStatus.New, DateTimeOffset.UtcNow)]
         };
         AppData.Data.Orders.Add(order);
         AppData.Save();
