@@ -30,14 +30,16 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Launch both applications on Android
+      - name: Launch both applications and verify the Android order flow
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: bash Tests/android-smoke.sh
+          script: |
+            bash Tests/android-smoke.sh
+            python3 Tests/android-order-flow.py
       - name: Save APKs and launch evidence
         if: always()
         uses: actions/upload-artifact@v4
