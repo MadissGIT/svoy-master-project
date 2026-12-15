@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SvoyMaster.MasterPage" Title="Карточка мастера">
   <ScrollView>
-    <VerticalStackLayout Padding="20" Spacing="16">
+    <VerticalStackLayout Padding="20" Spacing="16" MaximumWidthRequest="{StaticResource PageContentMaxWidth}">
       <Label x:Name="NameLabel" FontSize="28" FontAttributes="Bold" />
       <Label x:Name="ServiceLabel" FontSize="20" />
       <Label x:Name="AboutLabel" />
